@@ -1,0 +1,101 @@
+<div class="main-container">
+  <header class="app-header">
+    <h1>Universal Config Manager</h1>
+    <span class="version-badge">v1.0</span>
+  </header>
+
+  <!-- 1. 标签页导航 -->
+  <div class="tabs-nav">
+    <button 
+      class="tab-item" 
+      [class.active]="currentSource === 'env'"
+      (click)="switchSource('env')">
+      <span class="icon">🌍</span> 环境变量 (Env)
+    </button>
+    <button 
+      class="tab-item" 
+      [class.active]="currentSource === 'json'"
+      (click)="switchSource('json')">
+      <span class="icon">📄</span> 配置文件 (JSON)
+    </button>
+  </div>
+
+  <!-- 2. 内容卡片区域 -->
+  <div class="tab-content-card">
+    
+    <!-- A. JSON 路径配置栏 (确保 div 闭合！) -->
+    <div class="path-bar" *ngIf="currentSource === 'json'">
+      <div class="path-label">📁 存储位置:</div>
+      
+      <!-- 显示模式 -->
+      <div class="path-display" *ngIf="!isEditingPath">
+        <span class="path-text" title="{{jsonPath}}">{{ jsonPath }}</span>
+        <button class="btn-sm" (click)="startEditPath()">✏️ 修改</button>
+      </div>
+
+      <!-- 编辑模式 -->
+      <div class="path-editor" *ngIf="isEditingPath">
+        <input [(ngModel)]="newPathInput" class="inp-path">
+        <button class="btn-sm btn-save-path" (click)="saveJsonPath()">✅ 确认</button>
+        <button class="btn-sm" (click)="cancelEditPath()">❌ 取消</button>
+      </div>
+    </div> 
+    <!-- ⬆️ 关键！上面这个 /div 之前可能漏了，导致下面全乱了 -->
+
+    <!-- B. 顶部操作栏 -->
+    <div class="action-bar">
+      <div class="action-title">
+        正在编辑: <strong>{{ getSourceName() }}</strong>
+      </div>
+      <button class="btn-refresh" (click)="loadConfigs()">🔄 刷新列表</button>
+    </div>
+
+    <!-- C. 添加/编辑表单 -->
+    <div class="editor-row">
+      <div class="input-group">
+        <input [(ngModel)]="newKey" placeholder="请输入 Key (键名)" class="inp-key">
+        <input [(ngModel)]="newValue" placeholder="请输入 Value (值)" class="inp-val">
+      </div>
+      <button (click)="saveConfig()" class="btn-primary" [disabled]="!newKey">
+        💾 保存配置
+      </button>
+    </div>
+
+    <!-- D. 数据表格 -->
+    <div class="table-wrapper">
+      <table class="modern-table">
+        <thead>
+          <tr>
+            <th width="30%">Key</th>
+            <th width="60%">Value</th>
+            <th width="10%">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- 加载中 -->
+          <tr *ngIf="isLoading">
+            <td colspan="3" class="loading-state">
+              <span class="spinner">⏳</span> 正在读取数据...
+            </td>
+          </tr>
+
+          <!-- 有数据 -->
+          <ng-container *ngIf="!isLoading">
+            <tr *ngFor="let item of configs">
+              <td class="key-col" title="{{item.key}}">{{ item.key }}</td>
+              <td class="val-col" title="{{item.value}}">{{ item.value }}</td>
+              <td class="action-col">
+                <button (click)="deleteConfig(item.key)" class="btn-danger">🗑</button>
+              </td>
+            </tr>
+          </ng-container>
+
+          <!-- 无数据 -->
+          <tr *ngIf="!isLoading && configs.length === 0">
+            <td colspan="3" class="empty-state">暂无配置数据</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

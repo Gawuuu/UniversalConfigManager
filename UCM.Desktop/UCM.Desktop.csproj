@@ -1,0 +1,65 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- 调试时用 Exe，发布确认无误后改 WinExe -->
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    
+    <!-- 定义前端路径 -->
+    <FrontendDir>..\UCM.Client</FrontendDir>
+    <!-- ⚠️ 请核对你的实际路径，如果文件夹名有大小写区别请修正 -->
+    <FrontendDistDir>..\UCM.Client\dist\ucm.client\browser</FrontendDistDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Photino.NET" Version="4.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\UCM.Server\UCM.Server.csproj" />
+  </ItemGroup>
+
+  <!-- 
+     阶段 1: 编译前端 (通用的准备工作)
+     在 Build 之前运行。
+  -->
+  <Target Name="BuildFrontend" BeforeTargets="Build">
+    <PropertyGroup>
+      <ShouldBuild Condition=" '$(Configuration)' == 'Release' Or !Exists('$(FrontendDistDir)\index.html') ">true</ShouldBuild>
+    </PropertyGroup>
+
+    <Message Text="=== [1/3] 正在构建 Angular 前端 ===" Condition="'$(ShouldBuild)' == 'true'" Importance="high" />
+    
+    <Exec Command="cmd /c npm install" WorkingDirectory="$(FrontendDir)" Condition="'$(ShouldBuild)' == 'true' And !Exists('$(FrontendDir)\node_modules')" />
+    <Exec Command="cmd /c npm run build" WorkingDirectory="$(FrontendDir)" Condition="'$(ShouldBuild)' == 'true'" />
+  </Target>
+
+  <!-- 
+     阶段 2: 暴力拷贝到 bin 目录 (为了 dotnet run)
+     在 Build 完成后执行。
+  -->
+  <Target Name="CopyFrontendToBin" AfterTargets="Build">
+    <Message Text="=== [2/3] 正在拷贝文件到 bin 目录 (为 dotnet run 准备) ===" Importance="high" />
+    <ItemGroup>
+      <_DistFiles Include="$(FrontendDistDir)\**\*.*" />
+    </ItemGroup>
+    <!-- 强行拷贝到 $(OutDir)\wwwroot -->
+    <Copy SourceFiles="@(_DistFiles)" DestinationFolder="$(OutDir)\wwwroot\%(RecursiveDir)" />
+  </Target>
+
+  <!-- 
+     阶段 3: 暴力拷贝到 publish 目录 (为了 dotnet publish)
+     在 Publish 完成后执行。
+  -->
+  <Target Name="CopyFrontendToPublish" AfterTargets="Publish">
+    <Message Text="=== [3/3] 正在拷贝文件到 publish 目录 (为发布准备) ===" Importance="high" />
+    <ItemGroup>
+      <_PublishDistFiles Include="$(FrontendDistDir)\**\*.*" />
+    </ItemGroup>
+    <!-- 强行拷贝到 $(PublishDir)\wwwroot -->
+    <Copy SourceFiles="@(_PublishDistFiles)" DestinationFolder="$(PublishDir)\wwwroot\%(RecursiveDir)" />
+  </Target>
+
+</Project>

@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.5.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\UCM.Core\UCM.Core.csproj" />
+  </ItemGroup>
+  <!-- 自动化构建脚本 -->
+  <Target Name="BuildAngular" BeforeTargets="Build">
+    <!-- 1. 只有在 Release 模式，或者 wwwroot 为空时才运行 (节省开发时间) -->
+    <!-- 如果你想每次运行都强制编译前端，把 Condition 删掉即可 -->
+    <Exec Command="npm install" WorkingDirectory="../UCM.Client" Condition="!Exists('../UCM.Client/node_modules')" />
+    
+    <!-- 2. 编译 Angular (Windows下用 cmd /c，Linux下直接 ng) -->
+    <!-- 注意：为了跨平台兼容，我们用 dotnet npm 调用 -->
+    <Exec Command="npm run build" WorkingDirectory="../UCM.Client" />
+
+    <!-- 3. 搬运文件 -->
+    <ItemGroup>
+      <ClientFiles Include="../UCM.Client/dist/ucm.client/browser/**/*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ClientFiles)" DestinationFolder="wwwroot/%(RecursiveDir)" />
+  </Target>
+</Project>
